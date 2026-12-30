@@ -1,0 +1,244 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": [],
+      "authorship_tag": "ABX9TyNpliwblmS5Kw0cJIOuxyQN",
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/niteshmane050517-ops/CodeAlpha_WebScraping/blob/main/CodeAlpha_WebScraping.ipynb\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "ScEVHVOyJeU7",
+        "outputId": "67a818da-dded-40c9-911b-0761cae0b8ed"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Requirement already satisfied: beautifulsoup4 in /usr/local/lib/python3.13/dist-packages (4.13.5)\n",
+            "Requirement already satisfied: requests in /usr/local/lib/python3.13/dist-packages (2.34.2)\n",
+            "Requirement already satisfied: pandas in /usr/local/lib/python3.13/dist-packages (2.2.3)\n",
+            "Requirement already satisfied: soupsieve>1.2 in /usr/local/lib/python3.13/dist-packages (from beautifulsoup4) (4.1.5)\n",
+            "Requirement already satisfied: typing-extensions>=4.0.0 in /usr/local/lib/python3.13/dist-packages (from beautifulsoup4) (4.16.0)\n",
+            "Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests) (3.4.9)\n",
+            "Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.13/dist-packages (from requests) (3.22)\n",
+            "Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.13/dist-packages (from requests) (2.8.1)\n",
+            "Requirement already satisfied: certifi>=2023.5.7 in /usr/local/lib/python3.13/dist-packages (from requests) (2026.11.20)\n",
+            "Requirement already satisfied: numpy>=1.26.0 in /usr/local/lib/python3.13/dist-packages (from pandas) (2.4.6)\n",
+            "Requirement already satisfied: python-dateutil>=2.8.2 in /usr/local/lib/python3.13/dist-packages (from pandas) (2.9.0.post0)\n",
+            "Requirement already satisfied: pytz>=2020.1 in /usr/local/lib/python3.13/dist-packages (from pandas) (2025.2)\n",
+            "Requirement already satisfied: tzdata>=2022.7 in /usr/local/lib/python3.13/dist-packages (from pandas) (2026.6)\n",
+            "Requirement already satisfied: six>=1.5 in /usr/local/lib/python3.13/dist-packages (from python-dateutil>=2.8.2->pandas) (1.17.0)\n"
+          ]
+        }
+      ],
+      "source": [
+        "!pip install beautifulsoup4 requests pandas"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "\n",
+        "import requests\n",
+        "import pandas as pd\n",
+        "import time\n",
+        "from bs4 import BeautifulSoup\n",
+        "\n",
+        "all_quotes = []\n",
+        "\n",
+        "for page in range(1, 11):\n",
+        "\n",
+        "    url = f\"https://quotes.toscrape.com/page/{page}/\"\n",
+        "\n",
+        "    response = requests.get(\n",
+        "        url,\n",
+        "        headers={\"User-Agent\": \"Mozilla/5.0\"},\n",
+        "        timeout=15\n",
+        "    )\n",
+        "\n",
+        "    response.raise_for_status()\n",
+        "\n",
+        "    soup = BeautifulSoup(response.text, \"html.parser\")\n",
+        "\n",
+        "    quote_blocks = soup.select(\"div.quote\")\n",
+        "\n",
+        "    if not quote_blocks:\n",
+        "        break\n",
+        "\n",
+        "    for block in quote_blocks:\n",
+        "\n",
+        "        quote = block.select_one(\n",
+        "            \"span.text\"\n",
+        "        ).get_text(strip=True)\n",
+        "\n",
+        "        author = block.select_one(\n",
+        "            \"small.author\"\n",
+        "        ).get_text(strip=True)\n",
+        "\n",
+        "        tags = [\n",
+        "            tag.get_text(strip=True)\n",
+        "            for tag in block.select(\"a.tag\")\n",
+        "        ]\n",
+        "\n",
+        "        all_quotes.append({\n",
+        "            \"Quote\": quote,\n",
+        "            \"Author\": author,\n",
+        "            \"Tags\": \", \".join(tags)\n",
+        "        })\n",
+        "\n",
+        "    time.sleep(1)\n",
+        "\n",
+        "df = pd.DataFrame(all_quotes)\n",
+        "\n",
+        "print(df.head())\n",
+        "\n",
+        "print(\"Total quotes collected:\", len(df))\n",
+        "\n",
+        "df.to_csv(\"scraped_quotes.csv\", index=False)\n",
+        "\n",
+        "print(\"CSV file created successfully!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "mrwd58HsMZqD",
+        "outputId": "9f627a05-5b03-4981-ebd2-603531b143c3"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "                                               Quote           Author  \\\n",
+            "0  “The world as we have created it is a process ...  Albert Einstein   \n",
+            "1  “It is our choices, Harry, that show what we t...     J.K. Rowling   \n",
+            "2  “There are only two ways to live your life. On...  Albert Einstein   \n",
+            "3  “The person, be it gentleman or lady, who has ...      Jane Austen   \n",
+            "4  “Imperfection is beauty, madness is genius and...   Marilyn Monroe   \n",
+            "\n",
+            "                                           Tags  \n",
+            "0        change, deep-thoughts, thinking, world  \n",
+            "1                            abilities, choices  \n",
+            "2  inspirational, life, live, miracle, miracles  \n",
+            "3              aliteracy, books, classic, humor  \n",
+            "4                    be-yourself, inspirational  \n",
+            "Total quotes collected: 100\n",
+            "CSV file created successfully!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from google.colab import files\n",
+        "\n",
+        "files.download(\"scraped_quotes.csv\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 17
+        },
+        "id": "hSW5hRzaJ_IC",
+        "outputId": "d1db390a-faa8-4c6e-da55-1a808abf89cd"
+      },
+      "execution_count": null,
+      "outputs": [
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "\n",
+              "    async function download(id, filename, size) {\n",
+              "      if (!google.colab.kernel.accessAllowed) {\n",
+              "        return;\n",
+              "      }\n",
+              "      const div = document.createElement('div');\n",
+              "      const label = document.createElement('label');\n",
+              "      label.textContent = `Downloading \"${filename}\": `;\n",
+              "      div.appendChild(label);\n",
+              "      const progress = document.createElement('progress');\n",
+              "      progress.max = size;\n",
+              "      div.appendChild(progress);\n",
+              "      document.body.appendChild(div);\n",
+              "\n",
+              "      const buffers = [];\n",
+              "      let downloaded = 0;\n",
+              "\n",
+              "      const channel = await google.colab.kernel.comms.open(id);\n",
+              "      // Send a message to notify the kernel that we're ready.\n",
+              "      channel.send({})\n",
+              "\n",
+              "      for await (const message of channel.messages) {\n",
+              "        // Send a message to notify the kernel that we're ready.\n",
+              "        channel.send({})\n",
+              "        if (message.buffers) {\n",
+              "          for (const buffer of message.buffers) {\n",
+              "            buffers.push(buffer);\n",
+              "            downloaded += buffer.byteLength;\n",
+              "            progress.value = downloaded;\n",
+              "          }\n",
+              "        }\n",
+              "      }\n",
+              "      const blob = new Blob(buffers, {type: 'application/binary'});\n",
+              "      const a = document.createElement('a');\n",
+              "      a.href = window.URL.createObjectURL(blob);\n",
+              "      a.download = filename;\n",
+              "      div.appendChild(a);\n",
+              "      a.click();\n",
+              "      div.remove();\n",
+              "    }\n",
+              "  "
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.Javascript object>"
+            ],
+            "application/javascript": [
+              "download(\"download_b32802fe-7775-4c05-a458-0e4dcdfabc65\", \"scraped_quotes.csv\", 16646)"
+            ]
+          },
+          "metadata": {}
+        }
+      ]
+    }
+  ]
+}
